@@ -1,0 +1,31 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Salesforce Change Digest</title>
+    <link rel="stylesheet" href="sidepanel.css" />
+  </head>
+  <body>
+    <header>
+      <h1>Salesforce Change Digest</h1>
+      <button id="refresh">Refresh</button>
+    </header>
+
+    <section id="status">Open Salesforce and click Refresh.</section>
+
+    <section id="summary"></section>
+
+    <div id="toolbar" hidden>
+      <input
+        id="filter"
+        type="search"
+        placeholder="Filter components, actors, actions…"
+        autocomplete="off"
+      />
+    </div>
+
+    <main id="results"></main>
+
+    <script src="sidepanel.js"></script>
+  </body>
+</html>

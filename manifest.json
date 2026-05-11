@@ -1,0 +1,28 @@
+{
+  "manifest_version": 3,
+  "name": "Salesforce Change Digest",
+  "version": "0.2.1",
+  "permissions": [
+    "cookies",
+    "storage",
+    "sidePanel",
+    "tabs"
+  ],
+  "host_permissions": [
+    "https://*.salesforce.com/*",
+    "https://*.force.com/*",
+    "https://*.salesforce-setup.com/*",
+    "https://*.cloudforce.com/*",
+    "https://login.salesforce.com/*",
+    "https://test.salesforce.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "side_panel": {
+    "default_path": "sidepanel.html"
+  },
+  "action": {
+    "default_title": "Salesforce Change Digest"
+  }
+}
