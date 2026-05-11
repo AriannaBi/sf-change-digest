@@ -65,6 +65,7 @@ function flattenComponents(groups) {
 
       const latest = events[0];
       const actors = [...new Set(events.map((e) => e.actorUsername).filter(Boolean))];
+      const verb = classifyVerb(latest);
 
       list.push({
         componentType,
@@ -74,6 +75,7 @@ function flattenComponents(groups) {
         newCount: events.filter((e) => e.isNew).length,
         latestDate: latest.createdDate,
         latestAction: latest.action || latest.section || "",
+        verb,
         actors
       });
     }
@@ -124,6 +126,7 @@ function renderComponentRow(c) {
   row.innerHTML = `
     <summary>
       <span class="chip">${escapeHtml(c.componentType)}</span>
+      <span class="verb verb-${c.verb.kind}">${escapeHtml(c.verb.label)}</span>
       <span class="row-main">
         <span class="row-name">${escapeHtml(c.componentName)}</span>
         <span class="row-meta">
@@ -152,17 +155,39 @@ function renderEvent(event) {
     hour: "2-digit",
     minute: "2-digit"
   });
+  const verb = classifyVerb(event);
 
   return `
     <li class="${event.isNew ? "new" : ""}">
       <div class="event-line">
         <strong>${escapeHtml(time)}</strong>
+        <span class="verb verb-${verb.kind}">${escapeHtml(verb.label)}</span>
         <span>${escapeHtml(event.action || event.section)}</span>
       </div>
       <div class="event-display">${escapeHtml(event.display)}</div>
       <div class="event-actor">${escapeHtml(event.actorUsername)}</div>
     </li>
   `;
+}
+
+function classifyVerb(event) {
+  const haystack = `${event.action || ""} ${event.display || ""}`.toLowerCase();
+
+  // Order matters: check most specific / strongest signals first.
+  if (/\b(deleted|deletion|removed|remove)\b|delet/i.test(haystack))
+    return { label: "deleted", kind: "deleted" };
+  if (/\b(deactivated|disabled|inactive)\b|deactiv/i.test(haystack))
+    return { label: "deactivated", kind: "deactivated" };
+  if (/\b(activated|enabled)\b|activ/i.test(haystack))
+    return { label: "activated", kind: "activated" };
+  if (/\b(created|new\b|added)\b|creat/i.test(haystack))
+    return { label: "created", kind: "created" };
+  if (/login|logged in|logout/i.test(haystack))
+    return { label: "login", kind: "info" };
+  if (/\b(changed|updated|modified|renamed|edited)\b|chang|updat/i.test(haystack))
+    return { label: "changed", kind: "changed" };
+
+  return { label: "changed", kind: "changed" };
 }
 
 function formatRelative(iso) {

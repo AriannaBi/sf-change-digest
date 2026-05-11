@@ -226,6 +226,67 @@ header h1 {
   text-overflow: ellipsis;
 }
 
+.verb {
+  flex-shrink: 0;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 3px 7px;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+
+.verb-created {
+  background: #e3f6e7;
+  color: #1f7a3a;
+}
+
+.verb-changed {
+  background: #e8eef9;
+  color: #2c4d8a;
+}
+
+.verb-deleted {
+  background: #fde4e4;
+  color: #b3261e;
+}
+
+.verb-activated {
+  background: #e3f6e7;
+  color: #1f7a3a;
+}
+
+.verb-deactivated {
+  background: #fdecd6;
+  color: #9a5b15;
+}
+
+.verb-info {
+  background: var(--surface-muted);
+  color: var(--text-muted);
+}
+
+@media (prefers-color-scheme: dark) {
+  .verb-created,
+  .verb-activated {
+    background: #143324;
+    color: #7ddc9d;
+  }
+  .verb-changed {
+    background: #16243d;
+    color: #8ab2ff;
+  }
+  .verb-deleted {
+    background: #3a1614;
+    color: #ff9b96;
+  }
+  .verb-deactivated {
+    background: #3a2611;
+    color: #ffb874;
+  }
+}
+
 .row-main {
   flex: 1;
   min-width: 0;
