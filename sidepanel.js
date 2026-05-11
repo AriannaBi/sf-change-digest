@@ -4,19 +4,89 @@ const summaryEl = document.getElementById("summary");
 const resultsEl = document.getElementById("results");
 const toolbarEl = document.getElementById("toolbar");
 const filterEl = document.getElementById("filter");
+const rangeEl = document.getElementById("range");
+const customRangeEl = document.getElementById("custom-range");
+const rangeStartEl = document.getElementById("range-start");
+const rangeEndEl = document.getElementById("range-end");
+const rangeApplyEl = document.getElementById("range-apply");
 
 let lastComponents = [];
 
 refreshButton.addEventListener("click", loadAudit);
 filterEl.addEventListener("input", () => renderList(lastComponents, filterEl.value));
+rangeEl.addEventListener("change", () => {
+  toggleCustomRange();
+  if (rangeEl.value !== "CUSTOM") loadAudit();
+});
+rangeApplyEl.addEventListener("click", loadAudit);
+
+// Restore last-selected range, then auto-load.
+chrome.storage.local
+  .get(["dateMode", "customRange"])
+  .then(({ dateMode, customRange }) => {
+    if (dateMode) rangeEl.value = dateMode;
+    if (customRange?.start) rangeStartEl.value = customRange.start;
+    if (customRange?.end) rangeEndEl.value = customRange.end;
+    if (!rangeStartEl.value && !rangeEndEl.value) seedDefaultCustomRange();
+    toggleCustomRange();
+    loadAudit();
+  });
+
+function toggleCustomRange() {
+  customRangeEl.hidden = rangeEl.value !== "CUSTOM";
+}
+
+function seedDefaultCustomRange() {
+  const now = new Date();
+  const start = new Date(now);
+  start.setDate(start.getDate() - 1);
+  rangeStartEl.value = toLocalInputValue(start);
+  rangeEndEl.value = toLocalInputValue(now);
+}
+
+// Convert a Date to a "YYYY-MM-DDTHH:mm" string in local time for <input type="datetime-local">.
+function toLocalInputValue(date) {
+  const pad = (n) => String(n).padStart(2, "0");
+  return (
+    `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}` +
+    `T${pad(date.getHours())}:${pad(date.getMinutes())}`
+  );
+}
 
 async function loadAudit() {
-  setStatus("Loading Salesforce audit trail...");
+  const dateMode = rangeEl.value || "TODAY";
+  chrome.storage.local.set({ dateMode });
+
+  const payload = { type: "LOAD_AUDIT", dateMode };
+
+  if (dateMode === "CUSTOM") {
+    const start = rangeStartEl.value;
+    const end = rangeEndEl.value;
+
+    if (!start || !end) {
+      setStatus("Pick both a start and end date for the custom range.");
+      return;
+    }
+
+    const startIso = new Date(start).toISOString();
+    const endIso = new Date(end).toISOString();
+
+    if (!(new Date(start) < new Date(end))) {
+      setStatus("Custom range: the start must be before the end.");
+      return;
+    }
+
+    payload.startDateTimeUtc = startIso;
+    payload.endDateTimeUtc = endIso;
+    chrome.storage.local.set({ customRange: { start, end } });
+  }
+
+  setStatus(`Loading ${rangeLabel(dateMode)}…`);
   summaryEl.innerHTML = "";
   resultsEl.innerHTML = "";
   toolbarEl.hidden = true;
 
-  const response = await chrome.runtime.sendMessage({ type: "LOAD_AUDIT" });
+  const response = await chrome.runtime.sendMessage(payload);
 
   if (!response.ok) {
     setStatus(response.error);
@@ -26,13 +96,43 @@ async function loadAudit() {
   render(response.result);
 }
 
+function rangeLabel(mode) {
+  if (mode === "CUSTOM") {
+    const start = rangeStartEl.value;
+    const end = rangeEndEl.value;
+    if (start && end) {
+      return `${formatStamp(start)} → ${formatStamp(end)}`;
+    }
+    return "custom range";
+  }
+  return (
+    {
+      TODAY: "today",
+      YESTERDAY: "yesterday",
+      LAST_7_DAYS: "last 7 days",
+      LAST_30_DAYS: "last 30 days"
+    }[mode] || "audit trail"
+  );
+}
+
+function formatStamp(localValue) {
+  const date = new Date(localValue);
+  if (Number.isNaN(date.getTime())) return localValue;
+  return date.toLocaleString([], {
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit"
+  });
+}
+
 function render(data) {
   setStatus(`Org: ${data.instanceUrl}`);
 
   summaryEl.innerHTML = `
     <div class="summary-card">
       <strong>${data.totalCount}</strong>
-      <span>setup changes today</span>
+      <span>setup changes · ${escapeHtml(rangeLabel(rangeEl.value))}</span>
     </div>
     <div class="summary-card">
       <strong>${data.newCount}</strong>
@@ -43,7 +143,7 @@ function render(data) {
   lastComponents = flattenComponents(data.groups);
 
   if (!lastComponents.length) {
-    resultsEl.innerHTML = `<p>No setup audit changes found for today.</p>`;
+    resultsEl.innerHTML = `<p>No setup audit changes found for ${escapeHtml(rangeLabel(rangeEl.value))}.</p>`;
     return;
   }
 

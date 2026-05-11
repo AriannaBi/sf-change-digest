@@ -11,6 +11,29 @@
       <button id="refresh">Refresh</button>
     </header>
 
+    <div id="range-bar">
+      <label for="range">Range</label>
+      <select id="range">
+        <option value="TODAY">Today</option>
+        <option value="YESTERDAY">Yesterday</option>
+        <option value="LAST_7_DAYS">Last 7 days</option>
+        <option value="LAST_30_DAYS">Last 30 days</option>
+        <option value="CUSTOM">Custom…</option>
+      </select>
+    </div>
+
+    <div id="custom-range" hidden>
+      <div class="custom-field">
+        <label for="range-start">From</label>
+        <input id="range-start" type="datetime-local" step="60" />
+      </div>
+      <div class="custom-field">
+        <label for="range-end">To</label>
+        <input id="range-end" type="datetime-local" step="60" />
+      </div>
+      <button id="range-apply" type="button">Apply</button>
+    </div>
+
     <section id="status">Open Salesforce and click Refresh.</section>
 
     <section id="summary"></section>
